@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0D1B2A">
+<title>Rosey Chan — Project Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Still abstract background — dark, soft colour glows, no motion -->
+<div class="bg-layer" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">6 month project map</p>
+    <h1>Rosey Chan<br>Project Calendar</h1>
+    <p class="sub">SA launches, the dementia trial, Melody Girl, Rosey Chan, and CRM across June through October 2026</p>
+  </div>
+</header>
+
+<!-- "Am I free?" week strip -->
+<section class="week-strip card" id="weekStrip" aria-label="This week at a glance"></section>
+
+<!-- Project chips: tap one to see only that project; All combines everything -->
+<section class="filters card">
+  <div class="filters-head">
+    <span class="planner-label">📅 2026 planner</span>
+    <div class="filters-actions">
+      <button class="ghost-btn" id="todayBtn">Today</button>
+      <button class="ghost-btn" id="exportBtn" title="Download a backup of everything">Export</button>
+      <label class="ghost-btn" for="importFile" title="Restore from a backup file">Import<input type="file" id="importFile" accept=".json" hidden></label>
+    </div>
+  </div>
+  <div class="chip-row" id="chipRow"></div>
+</section>
+
+<main>
+  <!-- ===== Calendar ===== -->
+  <section id="view-calendar" class="view active">
+    <div class="card cal-card">
+      <div class="cal-head">
+        <button class="nav-btn" id="prevMonth" aria-label="Previous month">‹</button>
+        <h2 id="monthTitle" class="month-title"></h2>
+        <button class="nav-btn" id="nextMonth" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-tools">
+        <button class="toggle-btn" id="compareToggle" title="Tap several days to see them side by side">Select multiple days</button>
+      </div>
+      <div class="dow-row" id="dowRow"></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <!-- side-by-side day cards when comparing -->
+    <div class="card compare-card" id="compareCard" hidden>
+      <div class="section-head compare-head">
+        <h2>Selected days</h2>
+        <button class="ghost-btn" id="clearCompare">Clear</button>
+      </div>
+      <div class="compare-row" id="compareRow"></div>
+    </div>
+  </section>
+
+  <!-- ===== All deadlines ===== -->
+  <section id="view-deadlines" class="view">
+    <div class="card">
+      <div class="section-head">
+        <h2>Deadlines &amp; to-do</h2>
+        <p class="muted">Week by week across every project, with the to-dos under each deadline. Tap anything for details.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Arrange by">
+        <button class="seg-btn on" data-sort="date">Date</button>
+        <button class="seg-btn" data-sort="urgency">Urgency</button>
+        <button class="seg-btn" data-sort="project">Project</button>
+      </div>
+      <div id="deadlineList"></div>
+      <form id="quickAddDeadline" class="add-task">
+        <input type="text" id="qaText" placeholder="Quick add a deadline or to-do…" required>
+        <button type="submit" aria-label="Add">+</button>
+      </form>
+      <p class="muted hint">Quick-adds land in the project currently selected above (or Dementia if All). Tap the item afterwards to set dates, priority and notes.</p>
+    </div>
+  </section>
+
+  <!-- ===== People ===== -->
+  <section id="view-people" class="view">
+    <div class="card">
+      <div class="section-head">
+        <h2>People</h2>
+        <p class="muted" id="peopleCount"></p>
+      </div>
+      <div class="people-controls">
+        <input type="search" id="peopleSearch" placeholder="Search name, company, where you met…" aria-label="Search contacts">
+        <div class="people-filter-row">
+          <select id="sortFilter" aria-label="Sort">
+            <option value="recent">Date last met (newest)</option>
+            <option value="oldest">Date last met (oldest)</option>
+            <option value="alpha">Alphabetical (A–Z)</option>
+          </select>
+          <select id="projFilter" aria-label="Filter by project"></select>
+          <select id="tagFilter" aria-label="Filter by tag"></select>
+          <select id="metFilter" aria-label="Filter by where you met"></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="people-table">
+          <thead>
+            <tr>
+              <th class="sticky-col">Name</th>
+              <th>Last catchup</th>
+              <th>Where we met</th>
+              <th class="th-tick">Reached out</th>
+              <th class="th-tick">Confirmed</th>
+              <th class="th-tick">Follow up</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="peopleBody"></tbody>
+        </table>
+      </div>
+      <button class="ghost-btn load-more" id="loadMore" hidden></button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== Day detail drawer ===== -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="dayDrawer" aria-label="Day detail">
+  <div class="drawer-handle"></div>
+  <p class="eyebrow drawer-eyebrow">Day detail</p>
+  <h3 id="drawerDate"></h3>
+  <p class="muted" id="drawerCount"></p>
+  <div id="drawerEvents"></div>
+  <form id="addEventForm" class="add-form">
+    <p class="form-label">Add to this day</p>
+    <input type="text" id="evTitle" placeholder="What's happening?" required>
+    <div class="form-row">
+      <select id="evProject" aria-label="Project"></select>
+      <input type="time" id="evTime" aria-label="Time (optional)">
+    </div>
+    <div class="form-row">
+      <label class="inline-label">Ends <input type="date" id="evEnd" aria-label="End date (optional, for multi-day items)"></label>
+    </div>
+    <button type="submit" class="primary-btn">Save</button>
+  </form>
+</aside>
+
+<!-- ===== Item detail editor ===== -->
+<div class="modal-backdrop" id="modalBackdrop"></div>
+<div class="modal" id="itemModal" role="dialog" aria-label="Item details">
+  <div class="modal-head">
+    <span class="proj-badge" id="mProjBadge"></span>
+    <button class="ev-del modal-close" id="modalClose" aria-label="Close">✕</button>
+  </div>
+  <button id="mParentBanner" class="parent-banner" hidden></button>
+  <label class="done-row"><input type="checkbox" id="mDone"> <span>Complete</span></label>
+  <input type="text" id="mTitle" class="modal-title-input" placeholder="Item title">
+  <div class="field-row">
+    <div class="field"><span class="form-label">Project</span><select id="mProject"></select></div>
+    <div class="field"><span class="form-label">Also shows under</span><select id="mProject2"></select></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><span class="form-label">Starts</span><input type="date" id="mStart"></div>
+    <div class="field"><span class="form-label">Ends</span><input type="date" id="mEnd"></div>
+    <div class="field"><span class="form-label">Time</span><input type="time" id="mTime"></div>
+  </div>
+  <div class="field">
+    <span class="form-label">Priority</span>
+    <div class="prio-row" id="mPrio">
+      <button data-p="high" class="prio-btn p-high">Urgent</button>
+      <button data-p="med" class="prio-btn p-med">Medium</button>
+      <button data-p="low" class="prio-btn p-low">Not urgent</button>
+      <button data-p="" class="prio-btn p-none">None</button>
+    </div>
+  </div>
+  <div class="field" id="mPersonField" hidden>
+    <span class="form-label">Linked person</span>
+    <input type="text" id="mPerson" list="contactNames" placeholder="Type a name from People…">
+    <datalist id="contactNames"></datalist>
+    <div id="mPersonBox"></div>
+  </div>
+  <div class="field">
+    <span class="form-label">Notes</span>
+    <textarea id="mNotes" rows="3" placeholder="Context, links, who's involved…"></textarea>
+  </div>
+  <div class="field" id="mSubsField">
+    <span class="form-label">Subtasks</span>
+    <div id="mSubList"></div>
+    <form id="mSubAdd" class="add-task sub-add">
+      <input type="text" placeholder="Add a step for this task…" required>
+      <input type="date" aria-label="Subtask date (optional)">
+      <button type="submit" aria-label="Add">+</button>
+    </form>
+  </div>
+  <div class="field">
+    <span class="form-label">Attachments</span>
+    <div id="mAttachList"></div>
+    <label class="ghost-btn attach-btn">＋ Add file<input type="file" id="mAttachInput" multiple hidden></label>
+    <p class="muted hint">Files are stored in this browser — keep them small (under 2 MB each).</p>
+  </div>
+  <div class="modal-actions">
+    <button class="ghost-btn danger" id="mDelete">Delete item</button>
+    <button class="primary-btn slim" id="mSave">Done</button>
+  </div>
+</div>
+
+<!-- Bottom navigation -->
+<nav class="tabbar" aria-label="Main">
+  <button class="tab active" data-view="calendar"><span class="tab-ico">▦</span>Calendar</button>
+  <button class="tab" data-view="deadlines"><span class="tab-ico">✓</span>Deadlines &amp; To-do</button>
+  <button class="tab" data-view="people"><span class="tab-ico">◉</span>People</button>
+</nav>
+
+<script src="contacts-data.js"></script>
+<script src="seed-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
