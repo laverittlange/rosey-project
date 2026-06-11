@@ -14,11 +14,15 @@ No backend, no logins — it's a static site that runs anywhere, built for GitHu
 | `seed-data.js` | **Edit this** to change projects, colours, or pre-loaded items |
 | `contacts-data.js` | The 269 contacts, generated from the Airtable CSV |
 
+## Editing contacts
+
+The People tab loads from `contacts-data.js` (the CSV export). You can **+ Add contact** and **edit** any contact (the ✎ button) right in the app — including pinning someone to the top as a priority. Like calendar items, these edits save to that device's browser layered over the CSV; they travel via Export/Import but don't rewrite the CSV file. To make a contact change permanent for everyone, edit `contacts-data.js` in the repo (or re-export the CSV and regenerate it).
+
 ## Notes
 
 - **Background** is a still abstract gradient (pure CSS, no image file) — soft blue/violet/teal/orange glows on deep navy with fine grain.
 - **Items** can span a date range (the task name appears on every covered day; multi-day items pin to the top of day detail), carry priority (urgent/medium/not urgent), notes, attachments and a complete tick.
-- **Subtasks**: open any task and add steps under "Subtasks". Steps with a date appear on the calendar too, always labelled with their parent task and its deadline. In Deadlines & to-do they nest inside the parent's row (side by side on desktop, stacked on mobile).
+- **Subtasks**: open any task and add steps under "Subtasks". Steps with a date appear on the calendar too, always labelled with their parent task. All steps across every project also get their own **To-do tab**, listed in date order with date blocks like the Deadlines tab. The Deadlines tab itself shows only top-level milestones.
 - **Meetings** can be linked to a person from the People tab (the + Meeting button does this automatically) — the meeting's detail card then shows that person's stored info with an "Open in People" shortcut.
 - **Attachments** are stored inside the browser, so keep them under ~2 MB each and use them sparingly — browser storage tops out around 5 MB total. For anything bigger, paste a Google Drive/Dropbox link in the item's notes instead.
 - **Photos** in the People tab use the Airtable links from the CSV, which expire (the current ones already have). Faces show wherever a link still works; everyone else gets a colour initial. Re-exporting a fresh CSV from Airtable and regenerating `contacts-data.js` refreshes them for a while, but Airtable links always expire eventually — a permanent fix is downloading the photos into the repo.

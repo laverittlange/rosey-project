@@ -68,8 +68,8 @@
   <section id="view-deadlines" class="view">
     <div class="card">
       <div class="section-head">
-        <h2>Deadlines &amp; to-do</h2>
-        <p class="muted">Week by week across every project, with the to-dos under each deadline. Tap anything for details.</p>
+        <h2>Deadlines</h2>
+        <p class="muted">Milestones week by week across every project. Tap anything for details.</p>
       </div>
       <div class="seg" role="tablist" aria-label="Arrange by">
         <button class="seg-btn on" data-sort="date">Date</button>
@@ -85,12 +85,31 @@
     </div>
   </section>
 
+  <!-- ===== To-do (subtasks) ===== -->
+  <section id="view-todo" class="view">
+    <div class="card">
+      <div class="section-head">
+        <h2>To-do</h2>
+        <p class="muted">Every step across all projects, in date order. Each shows the task it belongs to.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Show">
+        <button class="seg-btn on" data-tsort="open">To do</button>
+        <button class="seg-btn" data-tsort="all">All</button>
+        <button class="seg-btn" data-tsort="done">Done</button>
+      </div>
+      <div id="todoList"></div>
+    </div>
+  </section>
+
   <!-- ===== People ===== -->
   <section id="view-people" class="view">
     <div class="card">
-      <div class="section-head">
-        <h2>People</h2>
-        <p class="muted" id="peopleCount"></p>
+      <div class="section-head people-head">
+        <div>
+          <h2>People</h2>
+          <p class="muted" id="peopleCount"></p>
+        </div>
+        <button class="primary-btn slim" id="addContactBtn">+ Add contact</button>
       </div>
       <div class="people-controls">
         <input type="search" id="peopleSearch" placeholder="Search name, company, where you met…" aria-label="Search contacts">
@@ -207,10 +226,39 @@
   </div>
 </div>
 
+
+<!-- ===== Contact editor ===== -->
+<div class="modal-backdrop" id="contactBackdrop"></div>
+<div class="modal" id="contactModal" role="dialog" aria-label="Contact details">
+  <div class="modal-head">
+    <span class="proj-badge" id="cBadge" style="background:var(--ink)">Contact</span>
+    <button class="ev-del modal-close" id="contactClose" aria-label="Close">✕</button>
+  </div>
+  <input type="text" id="cName" class="modal-title-input" placeholder="Full name">
+  <label class="done-row pin-row"><input type="checkbox" id="cPinned"> <span>Pin to top (priority)</span></label>
+  <div class="field-row">
+    <div class="field"><span class="form-label">Company</span><input type="text" id="cCompany"></div>
+    <div class="field"><span class="form-label">Last catchup</span><input type="text" id="cLast" placeholder="e.g. 6/20/2026"></div>
+  </div>
+  <div class="field"><span class="form-label">Where you met</span><input type="text" id="cMet"></div>
+  <div class="field-row">
+    <div class="field"><span class="form-label">Email</span><input type="text" id="cEmail"></div>
+    <div class="field"><span class="form-label">Phone</span><input type="text" id="cPhone"></div>
+  </div>
+  <div class="field"><span class="form-label">Tag</span><input type="text" id="cTag" placeholder="e.g. Musician, Investor"></div>
+  <div class="field"><span class="form-label">Projects (comma separated)</span><input type="text" id="cProjects" placeholder="Dementia, Melody Girl"></div>
+  <div class="field"><span class="form-label">Notes</span><textarea id="cNotes" rows="3"></textarea></div>
+  <div class="modal-actions">
+    <button class="ghost-btn danger" id="cDelete">Delete contact</button>
+    <button class="primary-btn slim" id="cSave">Done</button>
+  </div>
+</div>
+
 <!-- Bottom navigation -->
 <nav class="tabbar" aria-label="Main">
   <button class="tab active" data-view="calendar"><span class="tab-ico">▦</span>Calendar</button>
-  <button class="tab" data-view="deadlines"><span class="tab-ico">✓</span>Deadlines &amp; To-do</button>
+  <button class="tab" data-view="deadlines"><span class="tab-ico">✓</span>Deadlines</button>
+  <button class="tab" data-view="todo"><span class="tab-ico">☑</span>To-do</button>
   <button class="tab" data-view="people"><span class="tab-ico">◉</span>People</button>
 </nav>
 

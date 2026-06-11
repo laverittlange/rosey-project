@@ -63,6 +63,8 @@
     return { items: SEED_ITEMS.map(normalizeItem), people: {} };
   }
   let state = loadState();
+  state.contacts = state.contacts || {};   // edits/additions keyed by name
+  state.contactOrder = state.contactOrder || []; // names of user-added contacts
   // pull in new items added to seed-data.js since this device last loaded
   (function mergeSeeds() {
     const v = state.seedVersion || 1;
@@ -643,7 +645,7 @@
       block.innerHTML = `<span class="dl-num">—</span>`;
     }
     wrap.appendChild(block);
-    wrap.appendChild(itemRow(it, null, true)); // nested subtasks shown
+    wrap.appendChild(itemRow(it, null, false)); // subtasks now live in the To-do tab
     return wrap;
   }
 
@@ -703,6 +705,34 @@
     input.value = ""; save(); renderDeadlines();
   };
 
+  // ============ to-do (subtasks across all projects) ============
+  const todoList = document.getElementById("todoList");
+  let todoFilter = "open";
+  document.querySelectorAll("[data-tsort]").forEach(b => b.onclick = () => {
+    todoFilter = b.dataset.tsort;
+    document.querySelectorAll("[data-tsort]").forEach(x => x.classList.toggle("on", x === b));
+    renderTodo();
+  });
+  function renderTodo() {
+    let subs = state.items.filter(it => it.parent && projMatch(it));
+    if (todoFilter === "open") subs = subs.filter(s => !s.done);
+    else if (todoFilter === "done") subs = subs.filter(s => s.done);
+    todoList.innerHTML = "";
+    if (!subs.length) {
+      todoList.innerHTML = `<div class="empty-note todo-empty">No steps here. Open any task in Deadlines and add subtasks under it — they show up here.</div>`;
+      return;
+    }
+    const dated = subs.filter(s => s.start).sort(byDate);
+    const undated = subs.filter(s => !s.start).sort((a,b)=>a.title.localeCompare(b.title));
+    dated.forEach(s => todoList.appendChild(dlRow(s)));
+    if (undated.length) {
+      const h = document.createElement("p");
+      h.className = "group-label"; h.textContent = "No date yet";
+      todoList.appendChild(h);
+      undated.forEach(s => todoList.appendChild(dlRow(s)));
+    }
+  }
+
   // ============ people ============
   const peopleBody = document.getElementById("peopleBody");
   const peopleSearch = document.getElementById("peopleSearch");
@@ -713,6 +743,22 @@
   const loadMoreBtn = document.getElementById("loadMore");
   let shown = 50;
   const AVATAR_COLORS = ["#54B98A","#F0876F","#E9B62F","#E87722","#8E84D9","#5FA8D3","#C97BA6"];
+
+  // merge CSV contacts with any user edits, then append user-added ones
+  function allContacts() {
+    const merged = CONTACTS.map(c => {
+      const edit = state.contacts[c.name];
+      return edit ? { ...c, ...edit } : c;
+    });
+    state.contactOrder.forEach(name => {
+      if (!CONTACTS.some(c => c.name === name) && state.contacts[name]) {
+        merged.push({ ...state.contacts[name], custom: true });
+      }
+    });
+    return merged;
+  }
+  let WORKING = allContacts();
+  function refreshContacts() { WORKING = allContacts(); }
 
   const allProj = [...new Set(CONTACTS.flatMap(c => c.projects || []))].sort();
   const allTags = [...new Set(CONTACTS.map(c => c.tag).filter(Boolean))].sort();
@@ -749,7 +795,7 @@
 
   function filteredPeople() {
     const q = peopleSearch.value.trim().toLowerCase();
-    let list = CONTACTS.filter(c => {
+    let list = WORKING.filter(c => {
       if (projFilter.value && !(c.projects || []).includes(projFilter.value)) return false;
       if (tagFilter.value && c.tag !== tagFilter.value) return false;
       if (metFilter.value && (c.met || "").trim() !== metFilter.value) return false;
@@ -768,8 +814,9 @@
   }
 
   function renderPeople() {
+    refreshContacts();
     const list = filteredPeople();
-    document.getElementById("peopleCount").textContent = `${list.length} of ${CONTACTS.length} people`;
+    document.getElementById("peopleCount").textContent = `${list.length} of ${WORKING.length} people`;
     peopleBody.innerHTML = "";
     list.slice(0, shown).forEach(c => {
       const t = ticksFor(c.name);
@@ -790,7 +837,7 @@
         <td class="td-tick"><input type="checkbox" data-k="reached" ${t.reached ? "checked" : ""} aria-label="Reached out"></td>
         <td class="td-tick"><input type="checkbox" data-k="confirmed" ${t.confirmed ? "checked" : ""} aria-label="Confirmed"></td>
         <td class="td-tick"><input type="checkbox" data-k="followup" ${t.followup ? "checked" : ""} aria-label="Follow up"></td>
-        <td><button class="meet-btn">+ Meeting</button></td>`;
+        <td><button class="meet-btn">+ Meeting</button> <button class="edit-btn" title="Edit contact">✎</button></td>`;
 
       tr.querySelectorAll(".td-tick input").forEach(cb => {
         cb.onclick = e => { e.stopPropagation(); ticksFor(c.name)[cb.dataset.k] = cb.checked; save(); };
@@ -804,6 +851,7 @@
         state.items.push(item); save(); renderAll();
         openModal(item.id);
       };
+      tr.querySelector(".edit-btn").onclick = e => { e.stopPropagation(); openContact(c.name); };
 
       const det = document.createElement("tr");
       det.className = "p-detail-row";
@@ -837,6 +885,84 @@
   sortFilter.onchange = projFilter.onchange = tagFilter.onchange = metFilter.onchange =
     () => { shown = 50; renderPeople(); };
 
+
+  // ============ contact add / edit ============
+  const contactModal = document.getElementById("contactModal");
+  const contactBackdrop = document.getElementById("contactBackdrop");
+  let editingContact = null; // the name currently open
+
+  function contactFields() {
+    return {
+      name: document.getElementById("cName").value.trim(),
+      company: document.getElementById("cCompany").value.trim(),
+      lastCatchup: document.getElementById("cLast").value.trim(),
+      met: document.getElementById("cMet").value.trim(),
+      email: document.getElementById("cEmail").value.trim(),
+      phone: document.getElementById("cPhone").value.trim(),
+      tag: document.getElementById("cTag").value.trim(),
+      projects: document.getElementById("cProjects").value.split(",").map(s => s.trim()).filter(Boolean),
+      notes: document.getElementById("cNotes").value.trim(),
+      pinned: document.getElementById("cPinned").checked
+    };
+  }
+  function fillContact(c) {
+    document.getElementById("cName").value = c.name || "";
+    document.getElementById("cCompany").value = c.company || "";
+    document.getElementById("cLast").value = c.lastCatchup || "";
+    document.getElementById("cMet").value = c.met || "";
+    document.getElementById("cEmail").value = c.email || "";
+    document.getElementById("cPhone").value = c.phone || "";
+    document.getElementById("cTag").value = c.tag || "";
+    document.getElementById("cProjects").value = (c.projects || []).join(", ");
+    document.getElementById("cNotes").value = c.notes || "";
+    document.getElementById("cPinned").checked = !!c.pinned;
+  }
+  function openContact(name) {
+    refreshContacts();
+    editingContact = name || null;
+    const existing = name ? WORKING.find(c => c.name === name) : null;
+    fillContact(existing || {});
+    document.getElementById("cBadge").textContent = name ? "Edit contact" : "New contact";
+    document.getElementById("cDelete").style.display = (existing && existing.custom) ? "" : "none";
+    contactModal.classList.add("open");
+    contactBackdrop.classList.add("open");
+    contactModal.scrollTop = 0;
+  }
+  function closeContact() {
+    contactModal.classList.remove("open");
+    contactBackdrop.classList.remove("open");
+    editingContact = null;
+    refreshContacts(); shown = 50; renderPeople();
+  }
+  function saveContact() {
+    const f = contactFields();
+    if (!f.name) { alert("Give the contact a name first."); return false; }
+    // renamed? remove the old stored record entirely
+    if (editingContact && editingContact !== f.name) {
+      delete state.contacts[editingContact];
+      state.contactOrder = state.contactOrder.filter(n => n !== editingContact);
+    }
+    // base values from the CSV row (so edits layer cleanly), then overlay edits
+    const csv = CONTACTS.find(c => c.name === f.name);
+    state.contacts[f.name] = { ...(csv || {}), ...f };
+    if (!CONTACTS.some(c => c.name === f.name) && !state.contactOrder.includes(f.name)) {
+      state.contactOrder.push(f.name);
+    }
+    save();
+    return true;
+  }
+  document.getElementById("addContactBtn").onclick = () => openContact(null);
+  contactBackdrop.onclick = () => { if (saveContact()) closeContact(); else closeContact(); };
+  document.getElementById("contactClose").onclick = () => { if (saveContact()) closeContact(); };
+  document.getElementById("cSave").onclick = () => { if (saveContact()) closeContact(); };
+  document.getElementById("cDelete").onclick = () => {
+    if (!editingContact) return;
+    if (!confirm("Delete this contact? (Only contacts you added can be deleted.)")) return;
+    delete state.contacts[editingContact];
+    state.contactOrder = state.contactOrder.filter(n => n !== editingContact);
+    save(); closeContact();
+  };
+
   // ============ tabs ============
   function switchView(name) {
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
@@ -863,7 +989,10 @@
       try {
         const data = JSON.parse(reader.result);
         if (Array.isArray(data.items)) {
-          state = { items: data.items.map(normalizeItem), people: data.people || {} };
+          state = { items: data.items.map(normalizeItem), people: data.people || {},
+                    contacts: data.contacts || {}, contactOrder: data.contactOrder || [],
+                    seedVersion: data.seedVersion };
+          refreshContacts();
         } else if (Array.isArray(data.events)) {
           state = {
             items: [...data.events.map(ev => normalizeItem({ ...ev, start: ev.date })),
@@ -882,7 +1011,7 @@
 
   // ============ boot ============
   function renderAll() {
-    renderChips(); renderWeekStrip(); renderCalendar(); renderDeadlines(); renderPeople();
+    renderChips(); renderWeekStrip(); renderCalendar(); renderDeadlines(); renderTodo(); renderPeople();
     if (selectedDays.length) renderCompare();
   }
   let resizeTimer;

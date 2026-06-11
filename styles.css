@@ -249,6 +249,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-off
 }
 .primary-btn:hover{background:#1A2C42}
 .primary-btn.slim{width:auto;padding:11px 26px;margin:0}
+.people-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.people-head .primary-btn.slim{flex-shrink:0;padding:10px 16px;font-size:14px}
+.pin-row{margin-top:4px}
 
 /* ---------- deadlines ---------- */
 .section-head{margin-bottom:12px}
@@ -282,6 +285,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-off
 .dl-date.dl-today .dl-dow,.dl-date.dl-today .dl-mon{color:#AEBBCB}
 .dl-date.dl-nodate .dl-num{font-size:15px;color:var(--muted)}
 .dl-row .ev-row{flex:1;margin-bottom:0;min-width:0}
+.todo-empty{margin-top:8px}
 /* subtasks */
 .ev-row{flex-wrap:wrap}
 .sub-list{flex-basis:100%;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:4px}
@@ -411,6 +415,8 @@ tr.p-row:hover td.sticky-col{background:#FAFBFC}
   border-radius:var(--radius-pill);padding:6px 12px;cursor:pointer;
 }
 .meet-btn:hover{background:#E9E5FA}
+.edit-btn{font-family:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--muted);border-radius:var(--radius-pill);padding:6px 10px;cursor:pointer}
+.edit-btn:hover{background:var(--paper-dim);color:var(--text)}
 tr.p-detail-row td{background:var(--paper-dim);font-size:13px;line-height:1.55;padding:14px 16px}
 .p-detail-grid p{margin-bottom:5px}
 .p-detail-grid b{font-weight:600}
